@@ -30,6 +30,19 @@ PYTHONPATH=src python -m pdi
 
 O ambiente foi validado no Linux Mint 22.2. Tkinter cuida da interface, Pillow da leitura e da prévia, OpenCV e NumPy dos processamentos e Matplotlib dos histogramas.
 
+## Executar no Windows 11
+
+Use Python 3.12 de 64 bits com suporte a Tcl/Tk e abra o PowerShell na raiz do repositório.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\python.exe -m pdi
+```
+
+Para executar os scripts abaixo no PowerShell, mantenha `PYTHONPATH` definido e use `.\.venv\Scripts\python.exe` seguido do caminho do script e de seus argumentos em uma única linha. A validação com interface gráfica foi feita no Linux Mint.
+
 ## Figuras para o relatório
 
 ```bash
@@ -76,5 +89,7 @@ A equalização transforma intensidades pela distribuição acumulada do histogr
 ```bash
 python -m pytest
 ```
+
+No PowerShell, use `\.\.venv\Scripts\python.exe -m pytest`.
 
 Execute a suíte completa no terminal da sessão gráfica para incluir os testes de Tkinter. Os scripts de exportação também funcionam em terminais sem sessão gráfica.

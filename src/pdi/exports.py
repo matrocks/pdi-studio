@@ -15,4 +15,16 @@ def staged_directory(destination: Path) -> Iterator[Path]:
         staging = Path(temporary) / "arquivos"
         staging.mkdir()
         yield staging
-        staging.rename(destination)
+        try:
+            staging.rename(destination)
+        except FileExistsError:
+            if destination.is_symlink() or not destination.is_dir():
+                raise
+            # No Windows, o destino precisa estar ausente até para trocar uma pasta vazia.
+            destination.rmdir()
+            try:
+                staging.rename(destination)
+            except OSError:
+                if not destination.exists() and not destination.is_symlink():
+                    destination.mkdir(exist_ok=True)
+                raise

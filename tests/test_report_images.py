@@ -9,6 +9,7 @@ import pytest
 from PIL import Image
 
 from pdi.core.morphology_ops import morph_close, morph_open
+from pdi.exports import staged_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "generate_report_images.py"
@@ -156,3 +157,48 @@ def test_failed_export_leaves_no_partial_figures(tmp_path, monkeypatch):
         generate(input_path, output)
 
     assert list(tmp_path.iterdir()) == [input_path]
+
+
+@pytest.mark.parametrize("fail_retry", [False, True], ids=["publica", "restaura-pasta-vazia"])
+def test_publish_when_rename_requires_an_absent_destination(tmp_path, monkeypatch, fail_retry):
+    output = tmp_path / "figuras"
+    output.mkdir()
+    original_rename = Path.rename
+
+    def rename_like_windows(source, destination):
+        if destination.exists():
+            raise FileExistsError("O destino já existe")
+        if fail_retry:
+            raise PermissionError("Falha simulada ao publicar")
+        return original_rename(source, destination)
+
+    monkeypatch.setattr(Path, "rename", rename_like_windows)
+
+    def export():
+        with staged_directory(output) as staging:
+            (staging / "resultado.txt").write_text("resultado", encoding="utf-8")
+
+    if fail_retry:
+        with pytest.raises(PermissionError, match="Falha simulada"):
+            export()
+        assert output.is_dir()
+        assert list(output.iterdir()) == []
+    else:
+        export()
+        assert (output / "resultado.txt").read_text(encoding="utf-8") == "resultado"
+    assert list(tmp_path.iterdir()) == [output]
+
+
+def test_publish_preserves_a_file_added_to_the_destination_during_export(tmp_path):
+    output = tmp_path / "figuras"
+    output.mkdir()
+    existing = output / "existente.txt"
+
+    with pytest.raises(OSError):
+        with staged_directory(output) as staging:
+            (staging / "resultado.txt").write_text("resultado", encoding="utf-8")
+            existing.write_text("existente", encoding="utf-8")
+
+    assert existing.read_text(encoding="utf-8") == "existente"
+    assert list(output.iterdir()) == [existing]
+    assert list(tmp_path.iterdir()) == [output]
